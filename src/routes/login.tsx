@@ -28,6 +28,20 @@ function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [linkSent, setLinkSent] = useState(false);
+
+  const enviarLink = async () => {
+    const parsed = z.string().trim().email().max(255).safeParse(email);
+    if (!parsed.success) { toast.error("Digita teu email primeiro."); return; }
+    setSubmitting(true);
+    const { error } = await supabase.auth.signInWithOtp({
+      email: parsed.data,
+      options: { shouldCreateUser: false, emailRedirectTo: window.location.origin },
+    });
+    setSubmitting(false);
+    if (error) { toast.error("Não rolou. Confere o email e tenta de novo."); return; }
+    setLinkSent(true);
+  };
 
   useEffect(() => {
     if (!loading && session) navigate({ to: "/" });
@@ -93,6 +107,21 @@ function LoginPage() {
             {submitting ? "Entrando…" : "Entrar"}
           </button>
         </form>
+
+        {linkSent ? (
+          <div className="mt-3 p-4 rounded-2xl bg-accent/10 ring-1 ring-accent/20 text-sm">
+            Link enviado. Abre teu email e toca no link pra entrar.
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={enviarLink}
+            disabled={submitting}
+            className="mt-3 w-full ring-1 ring-border font-medium py-3.5 rounded-2xl disabled:opacity-40 transition hover:bg-secondary"
+          >
+            Entrar sem senha (link no email)
+          </button>
+        )}
 
         <div className="mt-6 flex flex-col items-center gap-3 text-sm">
           <Link to="/recuperar-senha" className="text-muted-foreground hover:text-foreground">
